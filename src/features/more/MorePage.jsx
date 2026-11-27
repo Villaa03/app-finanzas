@@ -2,7 +2,9 @@ import { Link } from 'react-router-dom'
 import Button from '../../components/Button.jsx'
 import Icon from '../../components/Icon.jsx'
 import Loader from '../../components/Loader.jsx'
+import ThemeToggle from '../../components/ThemeToggle.jsx'
 import { useSession } from '../auth/SessionContext.jsx'
+import { useTheme } from '../theme/ThemeContext.jsx'
 
 const AVAILABLE = [
   { to: '/cuentas', icon: 'wallet', label: 'Cuentas', hint: 'Efectivo, banco y billetera' },
@@ -15,10 +17,9 @@ const AVAILABLE = [
   { to: '/reportes', icon: 'trending', label: 'Reportes', hint: 'Análisis por categoría y mes' },
 ]
 
-const UPCOMING = [{ icon: 'settings', label: 'Ajustes', hint: 'Preferencias de la app' }]
-
 export default function MorePage() {
   const { isConfigured, loading, user, signOut } = useSession()
+  const { theme } = useTheme()
 
   return (
     <div className="space-y-6">
@@ -51,8 +52,11 @@ export default function MorePage() {
         <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
           {AVAILABLE.map(({ to, icon, label, hint }) => (
             <li key={label}>
-              <Link to={to} className="flex items-center gap-3 px-4 py-3.5 hover:bg-surface-2">
-                <span className="grid size-9 place-items-center rounded-xl bg-accent-soft text-accent">
+              <Link
+                to={to}
+                className="flex min-h-16 items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface-2"
+              >
+                <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
                   <Icon name={icon} size={18} />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -67,28 +71,24 @@ export default function MorePage() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold">Por venir</h2>
-        <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
-          {UPCOMING.map(({ icon, label, hint }) => (
-            <li key={label} className="flex items-center gap-3 px-4 py-3.5">
-              <span className="grid size-9 place-items-center rounded-xl bg-surface-2 text-muted">
-                <Icon name={icon} size={18} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{label}</p>
-                <p className="truncate text-xs text-muted">{hint}</p>
-              </div>
-              <span className="rounded-full bg-surface-2 px-2 py-1 text-[10px] text-muted">
-                Próximamente
-              </span>
-            </li>
-          ))}
-        </ul>
+        <h2 className="mb-3 text-sm font-semibold">Preferencias</h2>
+        <div className="rounded-card border border-line bg-surface p-4">
+          <div className="mb-3 flex items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-2xl bg-surface-2 text-muted">
+              <Icon name={theme === 'dark' ? 'moon' : 'sun'} size={18} />
+            </span>
+            <div>
+              <p className="text-sm font-medium">Apariencia</p>
+              <p className="text-xs text-muted">Elige el tono que te resulte más cómodo.</p>
+            </div>
+          </div>
+          <ThemeToggle />
+        </div>
       </section>
 
       <div className="flex items-center gap-2 text-xs text-muted">
         <Icon name="check" size={14} className="text-accent" />
-        Tema oscuro activo · moneda COP · PWA instalable
+        Tema {theme === 'dark' ? 'oscuro' : 'claro'} · moneda COP · PWA instalable
       </div>
     </div>
   )
