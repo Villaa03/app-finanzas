@@ -7,6 +7,7 @@ import Icon from '../../components/Icon.jsx'
 import Input from '../../components/Input.jsx'
 import { SkeletonRows } from '../../components/Loader.jsx'
 import MoneyText from '../../components/MoneyText.jsx'
+import ProgressBar from '../../components/ProgressBar.jsx'
 import Select from '../../components/Select.jsx'
 import Sheet from '../../components/Sheet.jsx'
 import {
@@ -21,22 +22,6 @@ import { summarizeBudgets } from './calculations.js'
 import { useBudgetMutations, useBudgets } from './hooks.js'
 
 const MONTHS = [-1, 0, 1, 2, 3].map((offset) => shiftMonthKey(currentMonthKey(), offset))
-
-function Progress({ value, estado = 'ok' }) {
-  const width = Math.max(0, Math.min(100, value))
-  const color = estado === 'excedido' ? 'bg-danger' : estado === 'alerta' ? 'bg-warning' : 'bg-accent'
-  return (
-    <div
-      className="h-1.5 overflow-hidden rounded-full bg-surface-2"
-      role="progressbar"
-      aria-valuenow={width}
-      aria-valuemin={0}
-      aria-valuemax={100}
-    >
-      <div className={`h-full rounded-full ${color}`} style={{ width: `${width}%` }} />
-    </div>
-  )
-}
 
 export default function BudgetsPage() {
   const [monthKey, setMonthKey] = useState(currentMonthKey())
@@ -176,7 +161,11 @@ export default function BudgetsPage() {
                 </div>
               </div>
               <div className="mt-4 flex items-center gap-3">
-                <Progress value={summary.porcentaje} estado={exceeded.length > 0 ? 'excedido' : 'ok'} />
+                <ProgressBar
+                  value={summary.porcentaje}
+                  tone={exceeded.length > 0 ? 'danger' : 'accent'}
+                  label="Presupuesto usado"
+                />
                 <span className="w-10 shrink-0 text-right text-xs text-muted">
                   {summary.porcentaje}%
                 </span>
@@ -242,7 +231,17 @@ export default function BudgetsPage() {
                       </div>
                     </div>
                     <div className="mt-4 flex items-center gap-3">
-                      <Progress value={item.porcentaje} estado={item.estado} />
+                      <ProgressBar
+                        value={item.porcentaje}
+                        tone={
+                          item.estado === 'excedido'
+                            ? 'danger'
+                            : item.estado === 'alerta'
+                              ? 'warning'
+                              : 'accent'
+                        }
+                        label={`Presupuesto de ${item.category?.nombre ?? 'categoría'}`}
+                      />
                       <span className="w-10 shrink-0 text-right text-xs text-muted">
                         {item.porcentaje}%
                       </span>
