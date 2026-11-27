@@ -13,6 +13,7 @@ import Sheet from '../../components/Sheet.jsx'
 import { formatShortDate, todayISO } from '../../lib/dates.js'
 import { parseMoneyToCents } from '../../lib/money.js'
 import { useAccounts } from '../accounts/hooks.js'
+import { useCards } from '../cards/hooks.js'
 import { useCategories, useTransactionMutations, useTransactions } from './hooks.js'
 
 const TIPOS = [
@@ -31,6 +32,8 @@ const EMPTY_FORM = {
   monto: '',
   fecha: todayISO(),
   account_id: '',
+  card_id: '',
+  metodo: 'cuenta',
   cuenta_destino_id: '',
   category_id: '',
   nota: '',
@@ -39,6 +42,7 @@ const EMPTY_FORM = {
 export default function TransactionsPage() {
   const transactionsQuery = useTransactions()
   const accountsQuery = useAccounts()
+  const cardsQuery = useCards()
   const categoriesQuery = useCategories()
   const mutations = useTransactionMutations()
   const [filter, setFilter] = useState('todos')
@@ -51,8 +55,10 @@ export default function TransactionsPage() {
 
   const transactions = transactionsQuery.data ?? []
   const accounts = accountsQuery.data ?? []
+  const cards = cardsQuery.data ?? []
   const categories = categoriesQuery.data ?? []
   const isTransfer = form.tipo === 'transferencia'
+  const usesCard = form.tipo === 'gasto' && form.metodo === 'tarjeta'
   const availableCategories = categories.filter((category) => category.tipo === form.tipo)
 
   const groups = useMemo(() => {
@@ -71,7 +77,7 @@ export default function TransactionsPage() {
 
   const openCreate = () => {
     setEditing(null)
-    setForm({ ...EMPTY_FORM, account_id: accounts[0]?.id ?? '' })
+    setForm({ ...EMPTY_FORM, account_id: accounts[0]?.id ?? '', card_id: cards[0]?.id ?? '' })
     setFormError('')
     setSheetOpen(true)
   }
@@ -83,6 +89,8 @@ export default function TransactionsPage() {
       monto: String(transaction.monto / 100),
       fecha: transaction.fecha,
       account_id: transaction.account_id ?? '',
+      card_id: transaction.card_id ?? '',
+      metodo: transaction.card_id ? 'tarjeta' : 'cuenta',
       cuenta_destino_id: transaction.cuenta_destino_id ?? '',
       category_id: transaction.category_id ?? '',
       nota: transaction.nota ?? '',
@@ -94,7 +102,8 @@ export default function TransactionsPage() {
   const handleSave = async (event) => {
     event.preventDefault()
     const monto = parseMoneyToCents(form.monto)
-    if (!form.account_id) return setFormError('Selecciona una cuenta de origen.')
+    if (usesCard && !form.card_id) return setFormError('Selecciona una tarjeta.')
+    if (!usesCard && !form.account_id) return setFormError('Selecciona una cuenta de origen.')
     if (monto <= 0) return setFormError('Ingresa un monto mayor a cero.')
     if (isTransfer && !form.cuenta_destino_id) return setFormError('Selecciona la cuenta destino.')
     if (isTransfer && form.cuenta_destino_id === form.account_id) {
@@ -107,7 +116,8 @@ export default function TransactionsPage() {
       tipo: form.tipo,
       monto,
       fecha: form.fecha,
-      account_id: form.account_id,
+      account_id: usesCard ? null : form.account_id,
+      card_id: usesCard ? form.card_id : null,
       cuenta_destino_id: isTransfer ? form.cuenta_destino_id : null,
       category_id: isTransfer ? null : form.category_id || null,
       nota: form.nota.trim() || null,
@@ -137,22 +147,26 @@ export default function TransactionsPage() {
   }
 
   const loading =
-    transactionsQuery.isLoading || accountsQuery.isLoading || categoriesQuery.isLoading
-  const error = transactionsQuery.error ?? accountsQuery.error ?? categoriesQuery.error
+    transactionsQuery.isLoading ||
+    accountsQuery.isLoading ||
+    cardsQuery.isLoading ||
+    categoriesQuery.isLoading
+  const error =
+    transactionsQuery.error ?? accountsQuery.error ?? cardsQuery.error ?? categoriesQuery.error
 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted">Tu historial, día por día.</p>
-        <Button onClick={openCreate} disabled={accounts.length === 0}>
+        <Button onClick={openCreate} disabled={accounts.length === 0 && cards.length === 0}>
           <Icon name="plus" size={17} />
           Nuevo
         </Button>
       </div>
 
-      {accounts.length === 0 && !loading && (
-        <Alert tone="info" title="Primero crea una cuenta">
-          Los movimientos necesitan una cuenta asociada.{' '}
+      {accounts.length === 0 && cards.length === 0 && !loading && (
+        <Alert tone="info" title="Primero crea una cuenta o tarjeta">
+          Los movimientos necesitan un medio de pago asociado.{' '}
           <Link className="underline" to="/cuentas">
             Ir a Cuentas
           </Link>
@@ -284,19 +298,55 @@ export default function TransactionsPage() {
             />
           </div>
 
-          <Select
-            label={isTransfer ? 'Cuenta de origen' : 'Cuenta'}
-            value={form.account_id}
-            onChange={(event) => setForm({ ...form, account_id: event.target.value })}
-            required
-          >
-            <option value="">Selecciona una cuenta</option>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.nombre}
-              </option>
-            ))}
-          </Select>
+          {form.tipo === 'gasto' && (
+            <div className="flex gap-2 rounded-xl bg-surface-2 p-1">
+              {[
+                ['cuenta', 'Cuenta'],
+                ['tarjeta', 'Tarjeta'],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setForm({ ...form, metodo: value })}
+                  className={`flex-1 rounded-lg py-2 text-xs font-medium transition-colors ${
+                    form.metodo === value ? 'bg-bg text-fg' : 'text-muted'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {usesCard ? (
+            <Select
+              label="Tarjeta"
+              value={form.card_id}
+              onChange={(event) => setForm({ ...form, card_id: event.target.value })}
+              required
+            >
+              <option value="">Selecciona una tarjeta</option>
+              {cards.map((card) => (
+                <option key={card.id} value={card.id}>
+                  {card.nombre}
+                </option>
+              ))}
+            </Select>
+          ) : (
+            <Select
+              label={isTransfer ? 'Cuenta de origen' : 'Cuenta'}
+              value={form.account_id}
+              onChange={(event) => setForm({ ...form, account_id: event.target.value })}
+              required
+            >
+              <option value="">Selecciona una cuenta</option>
+              {accounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.nombre}
+                </option>
+              ))}
+            </Select>
+          )}
 
           {isTransfer && (
             <Select
