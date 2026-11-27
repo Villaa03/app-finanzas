@@ -2,7 +2,7 @@
 
 > **Leer esto antes de escribir código en una nueva sesión.** Resume las decisiones, el estado real y lo que falta. README.md es la guía de uso; este archivo es la guía de continuidad.
 >
-> Última actualización: 2026-11-27 · Estado: **Fases 1, 2, 3 y 4 completadas; no hay Fase 5 definida**.
+> Última actualización: 2026-11-27 · Estado: **Fases 1–4 completadas + rediseño UX/UI (claro cálido / oscuro opcional) terminado; Fase 5 diferida**.
 
 ---
 
@@ -11,8 +11,9 @@
 App móvil de finanzas personales para registrar ingresos, gastos, pagos recurrentes (Spotify, etc.) y compras de tarjeta de crédito, con claridad sobre las finanzas.
 
 - Trabajar **por fases** y **esperar confirmación explícita** antes de pasar a la siguiente. La Fase 4 se autorizó respondiendo «Sí, iniciar Fase 4»; cualquier fase posterior **debe acordarse antes de escribir código**.
+- La **Fase 5 quedó explícitamente diferida** («Vamos a dejar la fase 5 para después»); en su lugar el usuario pidió el rediseño UX/UI, que ya está terminado. **No reanudar la Fase 5 sin confirmación nueva.**
 - Stack: React + Vite (JavaScript), PWA instalable, Supabase (Auth, Postgres, RLS), CSS moderno, Git con commits pequeños y descriptivos.
-- Mobile-first, modo oscuro, navegación inferior, interfaz en español, COP sin decimales.
+- Mobile-first para iPhone y Android, navegación inferior, interfaz en español, COP sin decimales. El requisito original de «modo oscuro por defecto» fue **supersedido**: ahora el default es claro cálido con oscuro opcional.
 - UX cuidada: estados vacíos, loaders, confirmaciones antes de borrar.
 - Código modular por features y componentes reutilizables.
 - **Nunca claves en el código**: solo `.env` (que está en `.gitignore`).
@@ -38,24 +39,28 @@ Node 22.15.1, npm 11.1.0, Git 2.53. No hay backend local ni credenciales reales 
 
 | Fase | Estado | Contenido |
 | --- | --- | --- |
-| 1 | ✅ | Setup Vite/React, Tailwind + tema oscuro, PWA con iconos y offline shell, esquema SQL con RLS, shell con nav inferior de 5 pestañas, componentes de estados vacíos/loader/confirmación. |
+| 1 | ✅ | Setup Vite/React, Tailwind, PWA con iconos y offline shell, esquema SQL con RLS, shell con nav inferior de 5 pestañas, componentes de estados vacíos/loader/confirmación. |
 | 2 | ✅ | Auth email/contraseña, rutas protegidas, ABM de cuentas con saldo calculado, ABM de movimientos (ingreso/gasto/transferencia) con categorías y filtros, resumen mensual en el inicio, lazy-loading de pantallas. |
 | 3 | ✅ | Pagos recurrentes (ABM, pausa/activación, próxima fecha y registro del pago) + tarjetas de crédito (cupo, corte, pago, saldo del ciclo, cuotas con interés, pago mínimo y gasto con tarjeta en Movimientos) + próximos cobros en el inicio. |
 | 4 | ✅ | Presupuestos por categoría/mes con ABM, alertas al 80% y por exceso, resumen en el inicio y reportes mensuales (ingresos, gastos, balance, categorías y evolución en 6 meses). |
 
-El usuario pidió este README/CONTEXT antes de la Fase 3, autorizó la Fase 3 con «Ya puedes seguir con la fase 3» y la Fase 4 con «Sí, iniciar Fase 4». **No hay una Fase 5 definida ni autorizada.**
+El usuario pidió este README/CONTEXT antes de la Fase 3, autorizó la Fase 3 con «Ya puedes seguir con la fase 3» y la Fase 4 con «Sí, iniciar Fase 4». Luego pidió dejar la Fase 5 para después y hacer el **rediseño UX/UI**: «implementa un diseño cálido y fácil de utilizar para el usuario», con «el claro cálido [...] pero con la posibilidad de poner un modo oscuro si el usuario lo desea». El rediseño está terminado. **No hay una Fase 5 autorizada.**
 
 ## 4. Decisiones acumuladas
 
 | Decisión | Justificación | Dónde |
 | --- | --- | --- |
-| Tailwind v4 con tokens en un solo archivo | Consistencia mobile-first y tema oscuro centralizado; evita CSS Modules boilerplate. | `src/styles/tokens.css`, `vite.config.js` |
+| Tailwind v4 con tokens en un solo archivo | Consistencia mobile-first y paleta centralizada; evita CSS Modules boilerplate. | `src/styles/tokens.css`, `vite.config.js` |
 | Montos `BIGINT` en centavos | Evita errores de punto flotante en cuotas/interés; COP se muestra sin decimales. | Migraciones, `src/lib/money.js` |
 | Formato `$1.250.000` armado a mano | `Intl` con `style: currency` inserta un espacio después de `$` en Chromium. | `src/lib/money.js` |
 | TanStack Query, sin Redux | Cache, loaders, errores e invalidación simple. | `src/App.jsx`, `*/hooks.js` |
 | Nav inferior de 5 pestañas | Inicio, Movimientos, Recurrentes, Tarjetas, Más. Confirmado por el usuario. | `src/components/BottomNav.jsx` |
-| Dark mode fijo, sin toggle | Menos superficie; tokens listos para agregarlo después. | `src/styles/base.css` |
-| PWA con `vite-plugin-pwa`, icons generados por script | Instalable y offline shell sin dependencia de imagen externa. | `vite.config.js`, `scripts/generate-icons.mjs` |
+| Claro cálido por defecto + oscuro cálido opcional | El usuario eligió el claro cálido y pidió poder cambiar al oscuro. La paleta usa crema/marfil/terracota y carbón/ámbar. | `src/styles/tokens.css`, `ThemeToggle.jsx` |
+| Tokens `@theme inline` sobre `--app-*` | Las utilidades de Tailwind resuelven la variable del tema activo; `data-theme="dark"` en `<html>` cambia toda la app sin recargar. Se añadió `--color-on-accent` para contraste correcto en ambos temas. | `src/styles/tokens.css`, `src/styles/base.css` |
+| Preferencia persistida en `localStorage` (`finanzas-theme`) + script pre-paint en `index.html` | Respeta la elección entre sesiones y evita el flash de tema claro al arrancar en oscuro. | `ThemeContext.jsx`, `index.html` |
+| Toggle compacto en TopBar + control segmentado en Más | Acceso rápido desde cualquier pantalla y preferencia visible en Ajustes. | `ThemeToggle.jsx`, `TopBar.jsx`, `MorePage.jsx` |
+| Detalles iOS/Android: inputs de 16 px, safe-area, `viewport-fit=cover`, `theme-color` dinámico, grabber en `Sheet` | Evita auto-zoom en Safari, respeta el notch y hace las hojas y la navegación más naturales en móvil. | `base.css`, `index.html`, `Sheet.jsx`, `BottomNav.jsx` |
+| PWA con `vite-plugin-pwa`, icons generados por script | Instalable y offline shell sin dependencia de imagen externa; paleta regenerada a crema/terracota. | `vite.config.js`, `scripts/generate-icons.mjs` |
 | Un único cliente Supabase; nunca `service_role` | La anon key es pública; la seguridad la da RLS. | `src/lib/supabaseClient.js` |
 | Sin `.env` → pantalla de configuración | Ya no hay modo demo porque todo está protegido por usuario. | `src/components/SetupNotice.jsx`, `AuthGuard.jsx` |
 | `profiles` usa `id = auth.uid()` | El modelo del usuario no tiene `user_id` en profiles. | `0001_init.sql` |
@@ -76,7 +81,7 @@ El usuario pidió este README/CONTEXT antes de la Fase 3, autorizó la Fase 3 co
 | `budgets.mes` como primer día del mes | Coincide con el `date` de la DB y simplifica filtrar por `YYYY-MM` con `startsWith`. | `src/lib/dates.js`, `budgets/service.js` |
 | Reportes calculados, sin tabla nueva | Agrupa por `category_id` del mes y calcula serie de 6 meses desde los movimientos. | `src/features/reports/calculations.js` |
 | `ProgressBar` compartido | Evita duplicar la barra en presupuestos, reportes e inicio. | `src/components/ProgressBar.jsx` |
-| Conventional Commits | Una responsabilidad por commit; 28 commits actuales. | Historial de Git |
+| Conventional Commits | Una responsabilidad por commit; 33 commits al cierre del rediseño (28 de fases + 4 de UX/UI + 1 de docs). | Historial de Git |
 
 ## 5. Modelo de datos real (según el usuario + 2 ajustes)
 
@@ -106,12 +111,13 @@ Restricciones de la 0002: una transferencia exige `cuenta_destino_id`, distinta 
 ## 7. Arquitectura y archivos clave
 
 ```
-src/App.jsx                      providers, rutas protegidas, Suspense/lazy
+src/App.jsx                      providers (Query, Theme, Session), rutas, lazy
 src/components/                  AppShell, TopBar, BottomNav, Button, Input,
                                  Select, Sheet, Alert, EmptyState, Loader,
                                  ConfirmDialog, MoneyText, Icon, SetupNotice,
-                                  ProgressBar
+                                 ProgressBar, ThemeToggle
 src/features/auth/               AccessPage, AuthGuard, SessionContext, service
+src/features/theme/              ThemeContext (provider + useTheme)
 src/features/accounts/           AccountsPage, service, hooks, balances
 src/features/transactions/       TransactionsPage, service, hooks, stats
 src/features/home/HomePage.jsx   saldos, alertas de presupuesto, próximos cobros
@@ -122,7 +128,7 @@ src/features/reports/            ReportsPage, calculations
 src/features/more/               sesión y accesos a herramientas
 src/lib/                         supabaseClient, supabaseHelpers, queryKeys,
                                  money, dates, schedule
-src/styles/                      tokens.css, base.css
+src/styles/                      tokens.css (paleta clara/oscura), base.css (reset móvil)
 supabase/migrations/             0001_init.sql, 0002_defaults_and_transfers.sql
 scripts/generate-icons.mjs       genera PNGs en public/icons
 ```
@@ -149,6 +155,9 @@ Patrón por feature: `service.js` (Supabase) → `hooks.js` (React Query) → `P
 
 ## 9. Estado de la interfaz
 
+- Tema claro cálido por defecto; alternancia en el botón lunar/solar de la barra superior y en **Más → Preferencias → Apariencia** (segmentado Claro/Oscuro). Se persiste en `finanzas-theme`.
+- Barra superior con fecha local, título de la ruta, toggle de tema y avatar con inicial del correo; navegación inferior con estado activo en terracota (claro) o ámbar (oscuro).
+- Hojas (`Sheet`) con "grabber" estilo iOS; campos de 16 px; estados vacíos y alertas con iconos y tonos cálidos.
 - Pestañas: `/`, `/movimientos`, `/recurrentes`, `/tarjetas`, `/mas` + `/cuentas`, `/presupuestos`, `/reportes` (accesibles desde Más) y `/acceso` (público).
 - `AuthGuard`: sin `.env` → SetupNotice; cargando → Loader; sin usuario → `/acceso`; con usuario → shell.
 - Inicio: saldo total, ingresos/gastos del mes con link a Reportes, alertas de presupuesto con link a Presupuestos, próximos 3 cobros reales, últimos 4 movimientos.
@@ -157,7 +166,7 @@ Patrón por feature: `service.js` (Supabase) → `hooks.js` (React Query) → `P
 - Tarjetas: pestañas Tarjetas/Cuotas; tarjetas con barra de uso, saldo, mínimo, cupo y fechas; cuotas con pago individual y ABM.
 - Presupuestos: selector de mes (mes pasado, actual y 3 futuros), resumen, alertas, ABM en `Sheet` y borrado confirmado.
 - Reportes: selector de 6 meses, tiles de ingresos/gastos/balance/categorías, categorías con barras y evolución mensual.
-- Más: sesión (email + cerrar sesión), accesos a Cuentas, Presupuestos y Reportes; solo queda Ajustes en "Por venir".
+- Más: sesión (email + cerrar sesión), accesos a Cuentas, Presupuestos y Reportes, preferencia de apariencia; Ajustes/respaldo quedan para la Fase 5 diferida.
 
 ## 10. Comandos y verificación
 
@@ -170,7 +179,7 @@ npm run preview
 npm run icons
 ```
 
-Última verificación: `npm run build` OK (chunk principal ~310 kB, warning limit 600 kB, 35 entradas precacheadas), `/` redirige a `/acceso` sin errores de consola. Funciones puras probadas con Node: saldos/resumen mensual con transferencia, próximas fechas de todas las frecuencias, cuota con y sin interés, saldo del ciclo y pago mínimo, presupuesto al 80%/excedido sin contar transferencias, reporte por categoría y serie de 6 meses. Árbol Git limpio tras el commit de documentación. El `.env` usado para revisar la UI tenía valores ficticios y **fue eliminado**; no hay secretos en el repo.
+Última verificación: `npm run build` OK (chunk principal ~313 kB, warning limit 600 kB, 35 entradas precacheadas), `/` redirige a `/acceso` sin errores de consola. Tras el rediseño se comprobó en navegador que el tema claro aplica `rgb(246,241,232)` con acento `rgb(180,95,58)` y el oscuro `rgb(23,20,15)` con acento `rgb(230,163,109)`, actualizando `theme-color` a `#17140f`; sin errores de consola. Funciones puras probadas con Node: saldos/resumen mensual con transferencia, próximas fechas de todas las frecuencias, cuota con y sin interés, saldo del ciclo y pago mínimo, presupuesto al 80%/excedido sin contar transferencias, reporte por categoría y serie de 6 meses. El `.env` usado para revisar la UI tenía valores ficticios y **fue eliminado**; no hay secretos en el repo.
 
 **Trampa del entorno**: en este harness el browser tool devuelve 502 para `localhost`/`127.0.0.1`. Para revisar la UI, iniciar Vite con `npx vite --host 0.0.0.0 --port 5174` y abrir `http://192.168.56.1:5174/`.
 
@@ -183,15 +192,22 @@ npm run icons
 
 ## 12. Checklist para reanudar
 
-1. **No iniciar trabajo adicional sin confirmación del usuario.** No hay Fase 5 definida; si propone una, acordar alcance primero.
-2. Confirmar que las migraciones 0001 y 0002 están ejecutadas en su proyecto Supabase (la Fase 4 no añadió esquema).
-3. Para cambios futuros en presupuestos, recordar que `budgets.mes` es `YYYY-MM-01` y que los totales se calculan desde `transactions`, nunca se almacenan.
-4. Si se amplían los reportes, reutilizar `monthlyReport`/`monthlyTrend` y el selector de meses en vez de crear nuevas tablas.
-5. Mantener el patrón `service.js` + `hooks.js` + `Page.jsx`, nuevos commits pequeños y docs actualizados al final de cada fase.
+1. **No iniciar trabajo adicional sin confirmación del usuario.** La Fase 5 está diferida; si se retoma, acordar alcance primero.
+2. Confirmar que las migraciones 0001 y 0002 están ejecutadas en su proyecto Supabase (ni la Fase 4 ni el rediseño añadieron esquema).
+3. Para cualquier cambio visual, modificar solo `--app-*` en `tokens.css`; no fijar colores en componentes. El toggle ya funciona en todo el árbol por `data-theme`.
+4. Si se agrega una pantalla de Ajustes (Fase 5), reutilizar `ThemeToggle` y no duplicar la preferencia de tema.
+5. Para cambios futuros en presupuestos, recordar que `budgets.mes` es `YYYY-MM-01` y que los totales se calculan desde `transactions`, nunca se almacenan.
+6. Si se amplían los reportes, reutilizar `monthlyReport`/`monthlyTrend` y el selector de meses en vez de crear nuevas tablas.
+7. Mantener el patrón `service.js` + `hooks.js` + `Page.jsx`, nuevos commits pequeños y docs actualizados al final de cada fase.
 
 ## 13. Historial de commits
 
 ```
+71746b4 feat(pwa): regenerate icons with warm terracotta palette
+5063e07 refactor(ui): warm up shared components for mobile
+1e33572 feat(theme): add appearance toggle in top bar and More page
+ee54410 feat(theme): add warm light palette with optional dark theme
+d523397 docs: update README and context for phase 4
 19282f2 feat(dashboard): show budget alerts and report link on home
 d4bd29f feat(reports): add monthly category and trend report
 584b8a4 refactor(ui): share progress bar between budgets and reports

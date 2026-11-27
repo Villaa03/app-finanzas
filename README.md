@@ -3,7 +3,7 @@
 PWA móvil para registrar ingresos, gastos, pagos recurrentes y compras de tarjeta de crédito, con el objetivo de dar claridad sobre las finanzas personales.
 
 - Interfaz en español, moneda COP sin decimales (`$1.250.000`).
-- Mobile-first, modo oscuro por defecto, navegación inferior de 5 pestañas.
+- Mobile-first, tema claro cálido por defecto (con modo oscuro opcional), navegación inferior de 5 pestañas.
 - React + Vite (JavaScript), Supabase (Auth + Postgres + RLS), Tailwind CSS v4.
 - Estado actual: **Fase 4 completada** (presupuestos por categoría, alertas y reportes).
 
@@ -22,7 +22,15 @@ Fórmulas usadas (los saldos se calculan, nunca se almacenan):
 - Saldo del ciclo: compras del ciclo (sin cuotas) + cuotas pendientes; pago mínimo: cuotas pendientes + 5% de las compras, topeado al saldo.
 - Próxima fecha recurrente: derivada de `frecuencia` + `dia_cobro`; semanal 1=lunes…7=domingo, quincenal día y día+15, anual mes de creación.
 
-No hay fases adicionales definidas: la siguiente se acordará con el usuario.
+La Fase 5 (ajustes y respaldo de datos) está diferida a petición del usuario; en su lugar se hizo el rediseño UX/UI descrito abajo. Cualquier fase posterior se acordará antes de escribir código.
+
+## Diseño y tema
+
+- Paleta cálida: fondo crema (`#f6f1e8`), superficies marfil, acento terracota (`#b45f3a`) y textos marrón oscuro. El modo oscuro usa carbón sepia (`#17140f`) con ámbar suave (`#e6a36d`).
+- El tema claro es el default; se cambia desde el botón de la barra superior o desde **Más → Preferencias → Apariencia**. La preferencia se guarda en `localStorage` (`finanzas-theme`) y se aplica antes del primer render para evitar parpadeo.
+- Los tokens viven en `src/styles/tokens.css` con `@theme inline` de Tailwind v4: las utilidades (`bg-bg`, `text-on-accent`, `rounded-card`, `shadow-card`) apuntan a variables `--app-*` que se intercambian con `data-theme="dark"` en `<html>`.
+- Detalles móviles: campos de 16 px para evitar el auto-zoom de Safari, `viewport-fit=cover`, área segura del iPhone en la barra inferior, `theme-color` acorde al tema, "grabber" estilo iOS en las hojas y estados de foco visibles.
+- Los iconos PWA se generan con `npm run icons` desde `scripts/generate-icons.mjs` con la misma paleta cálida.
 
 ## Requisitos
 
@@ -73,9 +81,10 @@ Para instalar en el celular: sirve `dist/` por HTTPS (o `localhost`) con `npm ru
 ```
 src/
   app/ (implícito)      # App.jsx: providers, rutas, lazy-loading
-  components/           # Shell, nav, formularios, estados vacíos, loaders, diálogos, ProgressBar
+  components/           # Shell, nav, formularios, estados vacíos, loaders, diálogos, ProgressBar, ThemeToggle
   features/
     auth/               # login/signup, guard, sesión
+    theme/              # ThemeProvider persisted + hook useTheme
     accounts/           # CRUD de cuentas y cálculo de saldos
     transactions/       # CRUD, categorías, filtros, resumen mensual
     home/               # resumen, alertas, próximos cobros
@@ -85,7 +94,7 @@ src/
     reports/            # reporte mensual y evolución
     more/               # accesos a herramientas y cerrar sesión
   lib/                  # supabaseClient, money, dates, schedule, queryKeys, helpers
-  styles/               # tokens.css (paleta) y base.css (reset)
+  styles/               # tokens.css (paleta clara/oscura) y base.css (reset móvil)
 supabase/migrations/
 scripts/generate-icons.mjs
 ```
@@ -94,7 +103,7 @@ Cada feature sigue `service.js` (queries) + `hooks.js` (React Query) + `Page.jsx
 
 ## Convenciones
 
-- **Estilos**: Tailwind v4 con tokens centralizados en `src/styles/tokens.css`.
+- **Estilos**: Tailwind v4 con tokens centralizados en `src/styles/tokens.css`; las utilidades usan `@theme inline` sobre variables `--app-*` para alternar temas sin recargar.
 - **Estado remoto**: TanStack Query v5; sin Redux. Claves en `src/lib/queryKeys.js`.
 - **Dinero**: `src/lib/money.js` formatea y parsea COP; `Intl` con `style: currency` agrega un espacio tras `$`, por eso el prefijo se arma a mano.
 - **Fechas**: `src/lib/dates.js` (formato, meses y presentación) y `src/lib/schedule.js` (cálculos locales de próximas fechas); fechas de DB en `YYYY-MM-DD` y `budgets.mes` en `YYYY-MM-01`.
@@ -103,6 +112,6 @@ Cada feature sigue `service.js` (queries) + `hooks.js` (React Query) + `Page.jsx
 
 ## Verificación
 
-`npm run build` termina sin errores y genera `manifest.webmanifest`, `sw.js` y los chunks por ruta (el límite de advertencia está en 600 kB porque el SDK de Supabase domina el bundle principal). Se revisó en navegador la redirección `/` → `/acceso` sin errores de consola. Las funciones puras se verificaron con casos de ejemplo: saldos y resumen mensual con transferencia; próximas fechas por frecuencia; cuota con y sin interés; saldo y mínimo de tarjeta; limite de presupuesto al 80%/excedido sin contar transferencias; reporte por categoría y serie de 6 meses.
+`npm run build` termina sin errores y genera `manifest.webmanifest`, `sw.js` y los chunks por ruta (el límite de advertencia está en 600 kB porque el SDK de Supabase domina el bundle principal). Se revisó en navegador la redirección `/` → `/acceso` sin errores de consola y se comprobó que ambos temas aplican sus colores (`#f6f1e8`/`#b45f3a` y `#17140f`/`#e6a36d`), actualizando `theme-color`. Las funciones puras se verificaron con casos de ejemplo: saldos y resumen mensual con transferencia; próximas fechas por frecuencia; cuota con y sin interés; saldo y mínimo de tarjeta; límite de presupuesto al 80%/excedido sin contar transferencias; reporte por categoría y serie de 6 meses.
 
 Nota: `npm audit` reporta 4 avisos *moderate* en dependencias de desarrollo de `vite-plugin-pwa` (glob/minimatch vía `workbox-build`). No afectan el bundle de la app.
