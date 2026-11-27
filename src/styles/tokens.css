@@ -1,0 +1,20 @@
+/* Design tokens: único lugar donde se define la paleta del tema oscuro. */
+@theme {
+  --color-bg: #0b1016;
+  --color-surface: #121a24;
+  --color-surface-2: #1b2633;
+  --color-line: #263445;
+  --color-fg: #e8eef5;
+  --color-muted: #8b9cad;
+  --color-accent: #3ddc97;
+  --color-accent-soft: #123d31;
+  --color-danger: #ff6b6b;
+  --color-warning: #f5b942;
+  --color-info: #5aa9ff;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  --radius-card: 1rem;
+  --shadow-card: 0 12px 32px rgb(0 0 0 / 0.28);
+}
