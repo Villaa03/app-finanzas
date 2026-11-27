@@ -2,7 +2,7 @@
 
 > **Leer esto antes de escribir código en una nueva sesión.** Resume las decisiones, el estado real y lo que falta. README.md es la guía de uso; este archivo es la guía de continuidad.
 >
-> Última actualización: 2026-11-27 · Estado: **Fases 1 y 2 completadas, Fase 3 no iniciada**.
+> Última actualización: 2026-11-27 · Estado: **Fases 1, 2 y 3 completadas, Fase 4 pendiente de confirmación**.
 
 ---
 
@@ -10,7 +10,7 @@
 
 App móvil de finanzas personales para registrar ingresos, gastos, pagos recurrentes (Spotify, etc.) y compras de tarjeta de crédito, con claridad sobre las finanzas.
 
-- Trabajar **por fases** y **esperar confirmación explícita** antes de pasar a la siguiente. El usuario descartó la última pregunta de alcance de la Fase 3: **no iniciarla sin volver a preguntar**.
+- Trabajar **por fases** y **esperar confirmación explícita** antes de pasar a la siguiente. La Fase 3 se autorizó con «Ya puedes seguir con la fase 3»; la Fase 4 **no debe iniciarse sin volver a preguntar**.
 - Stack: React + Vite (JavaScript), PWA instalable, Supabase (Auth, Postgres, RLS), CSS moderno, Git con commits pequeños y descriptivos.
 - Mobile-first, modo oscuro, navegación inferior, interfaz en español, COP sin decimales.
 - UX cuidada: estados vacíos, loaders, confirmaciones antes de borrar.
@@ -40,10 +40,10 @@ Node 22.15.1, npm 11.1.0, Git 2.53. No hay backend local ni credenciales reales 
 | --- | --- | --- |
 | 1 | ✅ | Setup Vite/React, Tailwind + tema oscuro, PWA con iconos y offline shell, esquema SQL con RLS, shell con nav inferior de 5 pestañas, componentes de estados vacíos/loader/confirmación. |
 | 2 | ✅ | Auth email/contraseña, rutas protegidas, ABM de cuentas con saldo calculado, ABM de movimientos (ingreso/gasto/transferencia) con categorías y filtros, resumen mensual en el inicio, lazy-loading de pantallas. |
-| 3 | ⏸ **Pendiente de confirmación** | Propuesta: pagos recurrentes con próxima fecha de cobro + tarjetas de crédito (cupo, corte, pago, saldo del ciclo, cuotas con interés, pago mínimo). |
-| 4 | ⏸ Pendiente | Presupuestos por categoría con alertas y dashboard/reportes. |
+| 3 | ✅ | Pagos recurrentes (ABM, pausa/activación, próxima fecha y registro del pago) + tarjetas de crédito (cupo, corte, pago, saldo del ciclo, cuotas con interés, pago mínimo y gasto con tarjeta en Movimientos) + próximos cobros en el inicio. |
+| 4 | ⏸ **Pendiente de confirmación** | Propuesta: presupuestos por categoría con alertas y dashboard/reportes. |
 
-El usuario pidió explícitamente este README/CONTEXT **antes** de la Fase 3. No hay autorización para empezar Fase 3 todavía.
+El usuario pidió explícitamente este README/CONTEXT antes de la Fase 3 y luego autorizó la Fase 3 con «Ya puedes seguir con la fase 3». **No hay autorización para empezar la Fase 4.**
 
 ## 4. Decisiones acumuladas
 
@@ -64,7 +64,13 @@ El usuario pidió explícitamente este README/CONTEXT **antes** de la Fase 3. No
 | Transferencia = una fila con origen y destino | Evita duplicar filas o inventar vínculos por nota. | `balances.js`, `TransactionsPage.jsx` |
 | Saldo calculado, no almacenado | `saldo_inicial + ingresos − gastos − salientes + entrantes`. | `src/features/accounts/balances.js` |
 | Lazy-loading por ruta | Reduce el chunk inicial; el SDK de Supabase sigue dominando el bundle principal. | `src/App.jsx`, `vite.config.js` |
-| Conventional Commits | Una responsabilidad por commit; 17 commits actuales. | Historial de Git |
+| Fechas locales compartidas (`nextMonthlyDate`, `previousMonthlyDate`, `daysUntil`) | Evita desfases por UTC al calcular cortes y próximos cobros. | `src/lib/schedule.js` |
+| Próxima fecha derivada, no almacenada | No hay columna de "próximo cobro": se calcula desde `frecuencia` + `dia_cobro` y la fecha del último pago (`recurring_id` en movimientos). Semanal: 1=lunes…7=domingo; quincenal: día y día+15; anual: mes de `created_at`. | `src/features/recurring/schedule.js` |
+| Pago recurrente = movimiento con `recurring_id` | El historial queda en `transactions` y la próxima fecha se recalcula sola. | `RecurringPage.jsx`, `HomePage.jsx` |
+| Gasto con tarjeta = `card_id` y `account_id = null` | No descuenta saldo bancario; alimenta el saldo del ciclo. | `TransactionsPage.jsx`, `cards/calculations.js` |
+| Cuota con interés compuesto | `monto * i / (1 - (1+i)^-n)`; si `i = 0`, `monto / n`. La EA se convierte a mensual equivalente con `(1+EA)^(1/12)-1`. | `src/features/cards/calculations.js` |
+| Saldo del ciclo y pago mínimo calculados | Compras del ciclo + cuotas pendientes; mínimo = cuotas pendientes + 5% de compras (tope: saldo). No se guardan. | `src/features/cards/calculations.js` |
+| Conventional Commits | Una responsabilidad por commit; 22 commits actuales. | Historial de Git |
 
 ## 5. Modelo de datos real (según el usuario + 2 ajustes)
 
@@ -101,10 +107,12 @@ src/components/                  AppShell, TopBar, BottomNav, Button, Input,
 src/features/auth/               AccessPage, AuthGuard, SessionContext, service
 src/features/accounts/           AccountsPage, service, hooks, balances
 src/features/transactions/       TransactionsPage, service, hooks, stats
-src/features/home/HomePage.jsx   dashboard con datos reales
-src/features/{recurring,cards,more}/  pantallas placeholder para fases futuras
+src/features/home/HomePage.jsx   resumen real + próximos cobros
+src/features/recurring/          RecurringPage, service, hooks, schedule
+src/features/cards/              CardsPage, service, hooks, calculations
+src/features/more/               sesión, acceso a cuentas, "por venir"
 src/lib/                         supabaseClient, supabaseHelpers, queryKeys,
-                                 money, dates
+                                 money, dates, schedule
 src/styles/                      tokens.css, base.css
 supabase/migrations/             0001_init.sql, 0002_defaults_and_transfers.sql
 scripts/generate-icons.mjs       genera PNGs en public/icons
@@ -119,16 +127,21 @@ Patrón por feature: `service.js` (Supabase) → `hooks.js` (React Query) → `P
 - `parseMoneyToCents` acepta `1250000`, `1.250.000` y `1,250,000` como pesos.
 - `todayISO()` y `formatShortDate()` usan zona local; fechas DB en `YYYY-MM-DD`.
 - Las categorías del formulario se filtran por `tipo`; las transferencias no usan categoría.
-- Validación en UI: monto > 0, cuenta origen obligatoria, destino obligatorio y distinto.
+- Validación en UI: monto > 0, cuenta origen obligatoria (o tarjeta en gastos), destino obligatorio y distinto en transferencias.
 - Errores de Supabase se mapean a español en `src/features/auth/service.js`.
+- Recurrentes: frecuencias diaria/semanal/quincenal/mensual/anual; `dia_cobro` se interpreta según la frecuencia; el cobro puede pausarse sin borrarse.
+- Tarjetas: `tasa_ea` y `tasa_mensual` se ingresan como porcentaje y se guardan como fracción; cuotas 1–360.
+- `planSummary` cuenta las cuotas pagadas por movimientos con `installment_plan_id` y tipo `gasto`; `cardSummary` excluye esas cuotas de las compras del ciclo para no duplicarlas.
+- `cardSummary` devuelve ciclo, saldo, mínimo, cupo disponible, próximos corte/pago, tasa mensual y resumen de planes; todo calculado en el cliente.
 
 ## 9. Estado de la interfaz
 
 - Pestañas: `/`, `/movimientos`, `/recurrentes`, `/tarjetas`, `/mas` + `/cuentas` (accesible desde Más) y `/acceso` (público).
 - `AuthGuard`: sin `.env` → SetupNotice; cargando → Loader; sin usuario → `/acceso`; con usuario → shell.
-- Inicio: saldo total, ingresos/gastos del mes, próximos cobros (vacío), últimos 4 movimientos.
-- Movimientos: filtros por tipo, agrupación por día, editar/borrar.
-- Recurrentes y Tarjetas: `EmptyState` con texto de "próximamente".
+- Inicio: saldo total, ingresos/gastos del mes, próximos 3 cobros reales con link a Recurrentes, últimos 4 movimientos.
+- Movimientos: filtros por tipo, agrupación por día, editar/borrar; en gastos permite elegir cuenta o tarjeta.
+- Recurrentes: lista ordenada por próxima fecha, pausa/activar, registrar pago, ABM en `Sheet` y borrado confirmado.
+- Tarjetas: pestañas Tarjetas/Cuotas; tarjetas con barra de uso, saldo, mínimo, cupo y fechas; cuotas con pago individual y ABM.
 - Más: sesión (email + cerrar sesión), acceso a Cuentas, lista de "Por venir".
 
 ## 10. Comandos y verificación
@@ -142,7 +155,7 @@ npm run preview
 npm run icons
 ```
 
-Última verificación: `npm run build` OK (chunk principal ~517 kB, 27 entradas precacheadas), `/` redirige a `/acceso` sin errores de consola. Árbol Git limpio. El `.env` usado para revisar la UI tenía valores ficticios y **fue eliminado**; no hay secretos en el repo.
+Última verificación: `npm run build` OK (chunk principal ~310 kB, warning limit 600 kB, 30 entradas precacheadas), `/` redirige a `/acceso` sin errores de consola. Funciones puras probadas con Node: saldos/resumen mensual con transferencia, próximas fechas de todas las frecuencias, cuota con y sin interés, saldo del ciclo y pago mínimo. Árbol Git limpio tras el commit de documentación. El `.env` usado para revisar la UI tenía valores ficticios y **fue eliminado**; no hay secretos en el repo.
 
 **Trampa del entorno**: en este harness el browser tool devuelve 502 para `localhost`/`127.0.0.1`. Para revisar la UI, iniciar Vite con `npx vite --host 0.0.0.0 --port 5174` y abrir `http://192.168.56.1:5174/`.
 
@@ -150,21 +163,24 @@ npm run icons
 
 - `npm audit`: 4 avisos *moderate* en deps de desarrollo de `vite-plugin-pwa` (glob/minimatch vía workbox-build). No afectan runtime.
 - `BrowserRouter` requiere rewrite a `/index.html` en el host de producción.
-- El bundle principal supera 500 kB por el SDK de Supabase; se subió `chunkSizeWarningLimit` a 600 con comentario. Las pantallas ya están divididas por ruta.
+- El bundle principal ronda los 310 kB por el SDK de Supabase; se subió `chunkSizeWarningLimit` a 600 con comentario para absorber el resto de fases. Las pantallas ya están divididas por ruta.
 - Supabase puede exigir confirmación de correo al crear cuenta; `signUp` devuelve `needsConfirmation` y la UI lo avisa.
 
 ## 12. Checklist para reanudar
 
-1. **Preguntar al usuario qué alcance quiere para la Fase 3** (propuesta: recurrentes + tarjetas). No asumir.
-2. Confirmar que las migraciones 0001 y 0002 están ejecutadas en su proyecto Supabase.
-3. Para recurrentes: derivar próxima fecha de cobro desde `frecuencia` + `dia_cobro` (no hay columna de fecha próxima). Definir cómo tratar frecuencias semanal/anual con `dia_cobro` 1–31.
-4. Para tarjetas: decidir fórmula de cuotas con `tasa_mensual` del plan y `tasa_ea` de la tarjeta; saldo del ciclo y pago mínimo se calculan desde `transactions` + `installment_plans` + `credit_cards`, no se almacenan.
-5. Conectar las pestañas `Recurrentes` y `Tarjetas` (hoy son `EmptyState`).
-6. Mantener el patrón `service.js` + `hooks.js` + `Page.jsx`, nuevos commits pequeños y docs actualizados al final.
+1. **Preguntar al usuario antes de iniciar la Fase 4** (propuesta: presupuestos por categoría con alertas y dashboard/reportes). No asumir.
+2. Confirmar que las migraciones 0001 y 0002 están ejecutadas en su proyecto Supabase (no hay cambios de esquema en la Fase 3).
+3. Si aprueba la Fase 4, usar la tabla `budgets` ya creada (`user_id`, `category_id`, `monto_limite`, `mes`) con RLS existente.
+4. Definir alertas de presupuesto a partir de los gastos calculados (sin almacenar totales) y decidir el formato de los reportes antes de codificar.
+5. Mantener el patrón `service.js` + `hooks.js` + `Page.jsx`, nuevos commits pequeños y docs actualizados al final de la fase.
 
 ## 13. Historial de commits
 
 ```
+34c2ed6 feat(dashboard): show upcoming recurring charges on home
+7a756dc feat(transactions): allow expenses funded by credit card
+2af7281 feat(cards): add card and installment CRUD with cycle balance calculations
+d16240d feat(recurring): add schedules, next charge dates and payment registration
 cd075eb perf: lazy-load feature screens and tune chunk warning
 15c6fe7 fix: accept COP thousands separators and document phase 2
 adc115d feat(dashboard): show real balances, totals and linked account management
