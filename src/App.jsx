@@ -1,15 +1,19 @@
+import { lazy, Suspense } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AppShell from './components/AppShell.jsx'
+import Loader from './components/Loader.jsx'
 import AccessPage from './features/auth/AccessPage.jsx'
 import AuthGuard from './features/auth/AuthGuard.jsx'
 import { SessionProvider } from './features/auth/SessionContext.jsx'
-import AccountsPage from './features/accounts/AccountsPage.jsx'
-import CardsPage from './features/cards/CardsPage.jsx'
-import HomePage from './features/home/HomePage.jsx'
-import MorePage from './features/more/MorePage.jsx'
-import RecurringPage from './features/recurring/RecurringPage.jsx'
-import TransactionsPage from './features/transactions/TransactionsPage.jsx'
+
+// Las pantallas se cargan bajo demanda: el bundle inicial solo trae auth y shell.
+const AccountsPage = lazy(() => import('./features/accounts/AccountsPage.jsx'))
+const CardsPage = lazy(() => import('./features/cards/CardsPage.jsx'))
+const HomePage = lazy(() => import('./features/home/HomePage.jsx'))
+const MorePage = lazy(() => import('./features/more/MorePage.jsx'))
+const RecurringPage = lazy(() => import('./features/recurring/RecurringPage.jsx'))
+const TransactionsPage = lazy(() => import('./features/transactions/TransactionsPage.jsx'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -17,25 +21,35 @@ const queryClient = new QueryClient({
   },
 })
 
+function ScreenFallback() {
+  return (
+    <div className="grid min-h-dvh place-items-center">
+      <Loader label="Cargando pantalla…" />
+    </div>
+  )
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <SessionProvider>
-          <Routes>
-            <Route path="acceso" element={<AccessPage />} />
-            <Route element={<AuthGuard />}>
-              <Route element={<AppShell />}>
-                <Route index element={<HomePage />} />
-                <Route path="movimientos" element={<TransactionsPage />} />
-                <Route path="cuentas" element={<AccountsPage />} />
-                <Route path="recurrentes" element={<RecurringPage />} />
-                <Route path="tarjetas" element={<CardsPage />} />
-                <Route path="mas" element={<MorePage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
+          <Suspense fallback={<ScreenFallback />}>
+            <Routes>
+              <Route path="acceso" element={<AccessPage />} />
+              <Route element={<AuthGuard />}>
+                <Route element={<AppShell />}>
+                  <Route index element={<HomePage />} />
+                  <Route path="movimientos" element={<TransactionsPage />} />
+                  <Route path="cuentas" element={<AccountsPage />} />
+                  <Route path="recurrentes" element={<RecurringPage />} />
+                  <Route path="tarjetas" element={<CardsPage />} />
+                  <Route path="mas" element={<MorePage />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Route>
               </Route>
-            </Route>
-          </Routes>
+            </Routes>
+          </Suspense>
         </SessionProvider>
       </BrowserRouter>
     </QueryClientProvider>

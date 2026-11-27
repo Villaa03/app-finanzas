@@ -4,6 +4,9 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // El SDK de Supabase domina el chunk principal (~517 kB); las pantallas ya
+  // se cargan por ruta, así que se ajusta el umbral de aviso.
+  build: { chunkSizeWarningLimit: 600 },
   plugins: [
     react(),
     tailwindcss(),
