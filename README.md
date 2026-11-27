@@ -5,22 +5,24 @@ PWA móvil para registrar ingresos, gastos, pagos recurrentes y compras de tarje
 - Interfaz en español, moneda COP sin decimales (`$1.250.000`).
 - Mobile-first, modo oscuro por defecto, navegación inferior de 5 pestañas.
 - React + Vite (JavaScript), Supabase (Auth + Postgres + RLS), Tailwind CSS v4.
-- Estado actual: **Fase 3 completada** (pagos recurrentes y tarjetas de crédito).
+- Estado actual: **Fase 4 completada** (presupuestos por categoría, alertas y reportes).
 
 Para mantener el hilo entre sesiones, lee también [`CONTEXT.md`](./CONTEXT.md): contiene el inventario de decisiones, el modelo de datos y el estado exacto del trabajo.
 
-## Estado de la Fase 3
+## Estado de la Fase 4
 
-Incluye la Fase 2 más: altas, ediciones, bajas y pausa/activación de pagos recurrentes con próxima fecha calculada; registro del cobro como movimiento; tarjetas de crédito con cupo, día de corte, día de pago y tasa EA; compras a cuotas con cuota mensual e interés; saldo del ciclo, pago mínimo y cupo disponible calculados; gastos pagados con tarjeta desde Movimientos; próximos cobros en el inicio.
+Incluye todo lo anterior más: presupuestos por categoría y mes con altas/ediciones/bajas, alertas al 80% y al superar el límite, resumen en el inicio; reporte mensual con ingresos, gastos, balance, categorías y evolución de los últimos 6 meses. Accesibles desde **Más** en rutas `/presupuestos` y `/reportes`.
 
 Fórmulas usadas (los saldos se calculan, nunca se almacenan):
 
+- Gasto de un presupuesto: suma de movimientos `gasto` con la misma `category_id` dentro del mes; transferencias e ingresos no cuentan.
+- Estado: `excedido` si el gasto supera el límite, `alerta` si llega al 80%, `ok` en caso contrario.
+- Balance del reporte: `ingresos - gastos` del mes; porcentaje por categoría = `monto de la categoría / total del mes`.
 - Cuota: `monto * i / (1 - (1+i)^-n)`, o `monto / n` si `i = 0`.
-- Saldo del ciclo: compras del ciclo (sin cuotas) + cuotas pendientes.
-- Pago mínimo: cuotas pendientes + 5% de las compras del ciclo, topeado al saldo.
-- Próxima fecha: derivada de `frecuencia` + `dia_cobro`; semanal usa 1=lunes…7=domingo, quincenal usa el día y día+15, y anual usa el mes de creación.
+- Saldo del ciclo: compras del ciclo (sin cuotas) + cuotas pendientes; pago mínimo: cuotas pendientes + 5% de las compras, topeado al saldo.
+- Próxima fecha recurrente: derivada de `frecuencia` + `dia_cobro`; semanal 1=lunes…7=domingo, quincenal día y día+15, anual mes de creación.
 
-Pendiente para la Fase 4: presupuestos por categoría con alertas y dashboard/reportes.
+No hay fases adicionales definidas: la siguiente se acordará con el usuario.
 
 ## Requisitos
 
@@ -45,7 +47,7 @@ En el SQL Editor de Supabase, ejecuta **en este orden**:
 1. `supabase/migrations/0001_init.sql`
 2. `supabase/migrations/0002_defaults_and_transfers.sql`
 
-La 0001 crea las 8 tablas, índices, triggers de perfil/categorías base y todas las políticas RLS. La 0002 agrega `user_id` por defecto (`auth.uid()`) y `cuenta_destino_id` en `transactions` para las transferencias.
+La 0001 crea las 8 tablas, índices, triggers de perfil/categorías base y todas las políticas RLS. La 0002 agrega `user_id` por defecto (`auth.uid()`) y `cuenta_destino_id` en `transactions` para las transferencias. La Fase 4 no añade migración: `budgets` ya estaba en el esquema inicial y su `mes` se guarda como primer día del mes (`2026-11-01`).
 
 Detalles importantes:
 
@@ -71,15 +73,17 @@ Para instalar en el celular: sirve `dist/` por HTTPS (o `localhost`) con `npm ru
 ```
 src/
   app/ (implícito)      # App.jsx: providers, rutas, lazy-loading
-  components/           # Shell, nav, formularios, estados vacíos, loaders, diálogos
+  components/           # Shell, nav, formularios, estados vacíos, loaders, diálogos, ProgressBar
   features/
     auth/               # login/signup, guard, sesión
     accounts/           # CRUD de cuentas y cálculo de saldos
     transactions/       # CRUD, categorías, filtros, resumen mensual
-    home/               # resumen y próximos cobros
+    home/               # resumen, alertas, próximos cobros
     recurring/          # programación, próxima fecha y pago de cobros
     cards/              # tarjetas, cuotas, saldo del ciclo y pago mínimo
-    more/               # ajustes y cerrar sesión
+    budgets/            # límites por categoría, alertas y service/hooks
+    reports/            # reporte mensual y evolución
+    more/               # accesos a herramientas y cerrar sesión
   lib/                  # supabaseClient, money, dates, schedule, queryKeys, helpers
   styles/               # tokens.css (paleta) y base.css (reset)
 supabase/migrations/
@@ -93,12 +97,12 @@ Cada feature sigue `service.js` (queries) + `hooks.js` (React Query) + `Page.jsx
 - **Estilos**: Tailwind v4 con tokens centralizados en `src/styles/tokens.css`.
 - **Estado remoto**: TanStack Query v5; sin Redux. Claves en `src/lib/queryKeys.js`.
 - **Dinero**: `src/lib/money.js` formatea y parsea COP; `Intl` con `style: currency` agrega un espacio tras `$`, por eso el prefijo se arma a mano.
-- **Fechas**: `src/lib/dates.js` (formato y presentación) y `src/lib/schedule.js` (cálculos locales de próximas fechas); fechas de DB en `YYYY-MM-DD`.
-- **Saldos y tarjetas**: calculados en el cliente desde movimientos y planes; nunca se almacenan.
+- **Fechas**: `src/lib/dates.js` (formato, meses y presentación) y `src/lib/schedule.js` (cálculos locales de próximas fechas); fechas de DB en `YYYY-MM-DD` y `budgets.mes` en `YYYY-MM-01`.
+- **Saldos, tarjetas y presupuestos**: calculados en el cliente desde movimientos, planes y límites; nunca se almacenan totales derivados.
 - **Commits**: Conventional Commits, una responsabilidad por commit.
 
 ## Verificación
 
-`npm run build` termina sin errores y genera `manifest.webmanifest`, `sw.js` y los chunks por ruta (el límite de advertencia está en 600 kB porque el SDK de Supabase domina el bundle principal). Se revisó en navegador la redirección `/` → `/acceso` sin errores de consola. Las funciones puras se verificaron con casos de ejemplo: saldos y resumen mensual con transferencia; próximas fechas para distintas frecuencias; cuota con y sin interés; saldo del ciclo y pago mínimo de una tarjeta.
+`npm run build` termina sin errores y genera `manifest.webmanifest`, `sw.js` y los chunks por ruta (el límite de advertencia está en 600 kB porque el SDK de Supabase domina el bundle principal). Se revisó en navegador la redirección `/` → `/acceso` sin errores de consola. Las funciones puras se verificaron con casos de ejemplo: saldos y resumen mensual con transferencia; próximas fechas por frecuencia; cuota con y sin interés; saldo y mínimo de tarjeta; limite de presupuesto al 80%/excedido sin contar transferencias; reporte por categoría y serie de 6 meses.
 
 Nota: `npm audit` reporta 4 avisos *moderate* en dependencias de desarrollo de `vite-plugin-pwa` (glob/minimatch vía `workbox-build`). No afectan el bundle de la app.

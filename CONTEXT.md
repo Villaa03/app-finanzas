@@ -2,7 +2,7 @@
 
 > **Leer esto antes de escribir código en una nueva sesión.** Resume las decisiones, el estado real y lo que falta. README.md es la guía de uso; este archivo es la guía de continuidad.
 >
-> Última actualización: 2026-11-27 · Estado: **Fases 1, 2 y 3 completadas, Fase 4 pendiente de confirmación**.
+> Última actualización: 2026-11-27 · Estado: **Fases 1, 2, 3 y 4 completadas; no hay Fase 5 definida**.
 
 ---
 
@@ -10,7 +10,7 @@
 
 App móvil de finanzas personales para registrar ingresos, gastos, pagos recurrentes (Spotify, etc.) y compras de tarjeta de crédito, con claridad sobre las finanzas.
 
-- Trabajar **por fases** y **esperar confirmación explícita** antes de pasar a la siguiente. La Fase 3 se autorizó con «Ya puedes seguir con la fase 3»; la Fase 4 **no debe iniciarse sin volver a preguntar**.
+- Trabajar **por fases** y **esperar confirmación explícita** antes de pasar a la siguiente. La Fase 4 se autorizó respondiendo «Sí, iniciar Fase 4»; cualquier fase posterior **debe acordarse antes de escribir código**.
 - Stack: React + Vite (JavaScript), PWA instalable, Supabase (Auth, Postgres, RLS), CSS moderno, Git con commits pequeños y descriptivos.
 - Mobile-first, modo oscuro, navegación inferior, interfaz en español, COP sin decimales.
 - UX cuidada: estados vacíos, loaders, confirmaciones antes de borrar.
@@ -41,9 +41,9 @@ Node 22.15.1, npm 11.1.0, Git 2.53. No hay backend local ni credenciales reales 
 | 1 | ✅ | Setup Vite/React, Tailwind + tema oscuro, PWA con iconos y offline shell, esquema SQL con RLS, shell con nav inferior de 5 pestañas, componentes de estados vacíos/loader/confirmación. |
 | 2 | ✅ | Auth email/contraseña, rutas protegidas, ABM de cuentas con saldo calculado, ABM de movimientos (ingreso/gasto/transferencia) con categorías y filtros, resumen mensual en el inicio, lazy-loading de pantallas. |
 | 3 | ✅ | Pagos recurrentes (ABM, pausa/activación, próxima fecha y registro del pago) + tarjetas de crédito (cupo, corte, pago, saldo del ciclo, cuotas con interés, pago mínimo y gasto con tarjeta en Movimientos) + próximos cobros en el inicio. |
-| 4 | ⏸ **Pendiente de confirmación** | Propuesta: presupuestos por categoría con alertas y dashboard/reportes. |
+| 4 | ✅ | Presupuestos por categoría/mes con ABM, alertas al 80% y por exceso, resumen en el inicio y reportes mensuales (ingresos, gastos, balance, categorías y evolución en 6 meses). |
 
-El usuario pidió explícitamente este README/CONTEXT antes de la Fase 3 y luego autorizó la Fase 3 con «Ya puedes seguir con la fase 3». **No hay autorización para empezar la Fase 4.**
+El usuario pidió este README/CONTEXT antes de la Fase 3, autorizó la Fase 3 con «Ya puedes seguir con la fase 3» y la Fase 4 con «Sí, iniciar Fase 4». **No hay una Fase 5 definida ni autorizada.**
 
 ## 4. Decisiones acumuladas
 
@@ -70,7 +70,13 @@ El usuario pidió explícitamente este README/CONTEXT antes de la Fase 3 y luego
 | Gasto con tarjeta = `card_id` y `account_id = null` | No descuenta saldo bancario; alimenta el saldo del ciclo. | `TransactionsPage.jsx`, `cards/calculations.js` |
 | Cuota con interés compuesto | `monto * i / (1 - (1+i)^-n)`; si `i = 0`, `monto / n`. La EA se convierte a mensual equivalente con `(1+EA)^(1/12)-1`. | `src/features/cards/calculations.js` |
 | Saldo del ciclo y pago mínimo calculados | Compras del ciclo + cuotas pendientes; mínimo = cuotas pendientes + 5% de compras (tope: saldo). No se guardan. | `src/features/cards/calculations.js` |
-| Conventional Commits | Una responsabilidad por commit; 22 commits actuales. | Historial de Git |
+| Sin migración nueva en Fase 4 | `budgets` ya existía con RLS y `user_id` por defecto; solo se usa desde la UI. | `0001_init.sql`, `0002_defaults_and_transfers.sql` |
+| Gasto de presupuesto = gastos con categoría del mes | Ingresos, transferencias y movimientos sin categoría no consumen el límite; los totales se derivan de `transactions`. | `src/features/budgets/calculations.js` |
+| Alerta al 80%, exceso separado | Permite avisar antes de llegar al límite y distinguir el estado `excedido`; no se guarda el estado. | `src/features/budgets/calculations.js`, `HomePage.jsx` |
+| `budgets.mes` como primer día del mes | Coincide con el `date` de la DB y simplifica filtrar por `YYYY-MM` con `startsWith`. | `src/lib/dates.js`, `budgets/service.js` |
+| Reportes calculados, sin tabla nueva | Agrupa por `category_id` del mes y calcula serie de 6 meses desde los movimientos. | `src/features/reports/calculations.js` |
+| `ProgressBar` compartido | Evita duplicar la barra en presupuestos, reportes e inicio. | `src/components/ProgressBar.jsx` |
+| Conventional Commits | Una responsabilidad por commit; 28 commits actuales. | Historial de Git |
 
 ## 5. Modelo de datos real (según el usuario + 2 ajustes)
 
@@ -103,14 +109,17 @@ Restricciones de la 0002: una transferencia exige `cuenta_destino_id`, distinta 
 src/App.jsx                      providers, rutas protegidas, Suspense/lazy
 src/components/                  AppShell, TopBar, BottomNav, Button, Input,
                                  Select, Sheet, Alert, EmptyState, Loader,
-                                 ConfirmDialog, MoneyText, Icon, SetupNotice
+                                 ConfirmDialog, MoneyText, Icon, SetupNotice,
+                                  ProgressBar
 src/features/auth/               AccessPage, AuthGuard, SessionContext, service
 src/features/accounts/           AccountsPage, service, hooks, balances
 src/features/transactions/       TransactionsPage, service, hooks, stats
-src/features/home/HomePage.jsx   resumen real + próximos cobros
+src/features/home/HomePage.jsx   saldos, alertas de presupuesto, próximos cobros
 src/features/recurring/          RecurringPage, service, hooks, schedule
 src/features/cards/              CardsPage, service, hooks, calculations
-src/features/more/               sesión, acceso a cuentas, "por venir"
+src/features/budgets/            BudgetsPage, service, hooks, calculations
+src/features/reports/            ReportsPage, calculations
+src/features/more/               sesión y accesos a herramientas
 src/lib/                         supabaseClient, supabaseHelpers, queryKeys,
                                  money, dates, schedule
 src/styles/                      tokens.css, base.css
@@ -133,16 +142,22 @@ Patrón por feature: `service.js` (Supabase) → `hooks.js` (React Query) → `P
 - Tarjetas: `tasa_ea` y `tasa_mensual` se ingresan como porcentaje y se guardan como fracción; cuotas 1–360.
 - `planSummary` cuenta las cuotas pagadas por movimientos con `installment_plan_id` y tipo `gasto`; `cardSummary` excluye esas cuotas de las compras del ciclo para no duplicarlas.
 - `cardSummary` devuelve ciclo, saldo, mínimo, cupo disponible, próximos corte/pago, tasa mensual y resumen de planes; todo calculado en el cliente.
+- `summarizeBudgets` suma solo gastos con categoría del mes; `budgetStatus` marca `excedido` si gasto > límite y `alerta` desde el 80%.
+- `budgets.mes` se envía como `YYYY-MM-01`; los filtros de UI usan `YYYY-MM` con `startsWith`.
+- `monthlyReport` calcula ingresos, gastos, balance y agrupación por categoría; `monthlyTrend` devuelve la serie de 6 meses para las barras.
+- No se almacenan totales derivados: presupuestos guardan solo `monto_limite`; reportes y alertas se calculan al renderizar.
 
 ## 9. Estado de la interfaz
 
-- Pestañas: `/`, `/movimientos`, `/recurrentes`, `/tarjetas`, `/mas` + `/cuentas` (accesible desde Más) y `/acceso` (público).
+- Pestañas: `/`, `/movimientos`, `/recurrentes`, `/tarjetas`, `/mas` + `/cuentas`, `/presupuestos`, `/reportes` (accesibles desde Más) y `/acceso` (público).
 - `AuthGuard`: sin `.env` → SetupNotice; cargando → Loader; sin usuario → `/acceso`; con usuario → shell.
-- Inicio: saldo total, ingresos/gastos del mes, próximos 3 cobros reales con link a Recurrentes, últimos 4 movimientos.
+- Inicio: saldo total, ingresos/gastos del mes con link a Reportes, alertas de presupuesto con link a Presupuestos, próximos 3 cobros reales, últimos 4 movimientos.
 - Movimientos: filtros por tipo, agrupación por día, editar/borrar; en gastos permite elegir cuenta o tarjeta.
 - Recurrentes: lista ordenada por próxima fecha, pausa/activar, registrar pago, ABM en `Sheet` y borrado confirmado.
 - Tarjetas: pestañas Tarjetas/Cuotas; tarjetas con barra de uso, saldo, mínimo, cupo y fechas; cuotas con pago individual y ABM.
-- Más: sesión (email + cerrar sesión), acceso a Cuentas, lista de "Por venir".
+- Presupuestos: selector de mes (mes pasado, actual y 3 futuros), resumen, alertas, ABM en `Sheet` y borrado confirmado.
+- Reportes: selector de 6 meses, tiles de ingresos/gastos/balance/categorías, categorías con barras y evolución mensual.
+- Más: sesión (email + cerrar sesión), accesos a Cuentas, Presupuestos y Reportes; solo queda Ajustes en "Por venir".
 
 ## 10. Comandos y verificación
 
@@ -155,7 +170,7 @@ npm run preview
 npm run icons
 ```
 
-Última verificación: `npm run build` OK (chunk principal ~310 kB, warning limit 600 kB, 30 entradas precacheadas), `/` redirige a `/acceso` sin errores de consola. Funciones puras probadas con Node: saldos/resumen mensual con transferencia, próximas fechas de todas las frecuencias, cuota con y sin interés, saldo del ciclo y pago mínimo. Árbol Git limpio tras el commit de documentación. El `.env` usado para revisar la UI tenía valores ficticios y **fue eliminado**; no hay secretos en el repo.
+Última verificación: `npm run build` OK (chunk principal ~310 kB, warning limit 600 kB, 35 entradas precacheadas), `/` redirige a `/acceso` sin errores de consola. Funciones puras probadas con Node: saldos/resumen mensual con transferencia, próximas fechas de todas las frecuencias, cuota con y sin interés, saldo del ciclo y pago mínimo, presupuesto al 80%/excedido sin contar transferencias, reporte por categoría y serie de 6 meses. Árbol Git limpio tras el commit de documentación. El `.env` usado para revisar la UI tenía valores ficticios y **fue eliminado**; no hay secretos en el repo.
 
 **Trampa del entorno**: en este harness el browser tool devuelve 502 para `localhost`/`127.0.0.1`. Para revisar la UI, iniciar Vite con `npx vite --host 0.0.0.0 --port 5174` y abrir `http://192.168.56.1:5174/`.
 
@@ -168,15 +183,21 @@ npm run icons
 
 ## 12. Checklist para reanudar
 
-1. **Preguntar al usuario antes de iniciar la Fase 4** (propuesta: presupuestos por categoría con alertas y dashboard/reportes). No asumir.
-2. Confirmar que las migraciones 0001 y 0002 están ejecutadas en su proyecto Supabase (no hay cambios de esquema en la Fase 3).
-3. Si aprueba la Fase 4, usar la tabla `budgets` ya creada (`user_id`, `category_id`, `monto_limite`, `mes`) con RLS existente.
-4. Definir alertas de presupuesto a partir de los gastos calculados (sin almacenar totales) y decidir el formato de los reportes antes de codificar.
-5. Mantener el patrón `service.js` + `hooks.js` + `Page.jsx`, nuevos commits pequeños y docs actualizados al final de la fase.
+1. **No iniciar trabajo adicional sin confirmación del usuario.** No hay Fase 5 definida; si propone una, acordar alcance primero.
+2. Confirmar que las migraciones 0001 y 0002 están ejecutadas en su proyecto Supabase (la Fase 4 no añadió esquema).
+3. Para cambios futuros en presupuestos, recordar que `budgets.mes` es `YYYY-MM-01` y que los totales se calculan desde `transactions`, nunca se almacenan.
+4. Si se amplían los reportes, reutilizar `monthlyReport`/`monthlyTrend` y el selector de meses en vez de crear nuevas tablas.
+5. Mantener el patrón `service.js` + `hooks.js` + `Page.jsx`, nuevos commits pequeños y docs actualizados al final de cada fase.
 
 ## 13. Historial de commits
 
 ```
+19282f2 feat(dashboard): show budget alerts and report link on home
+d4bd29f feat(reports): add monthly category and trend report
+584b8a4 refactor(ui): share progress bar between budgets and reports
+c559150 feat(budgets): add monthly budget screen with alerts
+f3542ec feat(budgets): add category limits with alert calculations
+d04baf1 docs: update README and context for phase 3
 34c2ed6 feat(dashboard): show upcoming recurring charges on home
 7a756dc feat(transactions): allow expenses funded by credit card
 2af7281 feat(cards): add card and installment CRUD with cycle balance calculations
