@@ -6,10 +6,15 @@ import { useSession } from '../auth/SessionContext.jsx'
 
 const AVAILABLE = [
   { to: '/cuentas', icon: 'wallet', label: 'Cuentas', hint: 'Efectivo, banco y billetera' },
+  {
+    to: '/presupuestos',
+    icon: 'chart',
+    label: 'Presupuestos',
+    hint: 'Límites y alertas por categoría',
+  },
 ]
 
 const UPCOMING = [
-  { icon: 'chart', label: 'Presupuestos', hint: 'Límites y alertas por categoría' },
   { icon: 'trending', label: 'Reportes', hint: 'Dashboard y análisis' },
   { icon: 'settings', label: 'Ajustes', hint: 'Preferencias de la app' },
 ]

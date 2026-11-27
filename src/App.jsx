@@ -9,6 +9,7 @@ import { SessionProvider } from './features/auth/SessionContext.jsx'
 
 // Las pantallas se cargan bajo demanda: el bundle inicial solo trae auth y shell.
 const AccountsPage = lazy(() => import('./features/accounts/AccountsPage.jsx'))
+const BudgetsPage = lazy(() => import('./features/budgets/BudgetsPage.jsx'))
 const CardsPage = lazy(() => import('./features/cards/CardsPage.jsx'))
 const HomePage = lazy(() => import('./features/home/HomePage.jsx'))
 const MorePage = lazy(() => import('./features/more/MorePage.jsx'))
@@ -42,6 +43,7 @@ export default function App() {
                   <Route index element={<HomePage />} />
                   <Route path="movimientos" element={<TransactionsPage />} />
                   <Route path="cuentas" element={<AccountsPage />} />
+                  <Route path="presupuestos" element={<BudgetsPage />} />
                   <Route path="recurrentes" element={<RecurringPage />} />
                   <Route path="tarjetas" element={<CardsPage />} />
                   <Route path="mas" element={<MorePage />} />
