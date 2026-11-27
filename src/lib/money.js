@@ -13,7 +13,9 @@ export function formatSignedMoney(cents = 0) {
   return `${sign}${formatMoney(cents)}`
 }
 
+// Acepta "1250000", "1.250.000" y "1,250,000" como pesos COP.
 export function parseMoneyToCents(value) {
-  const pesos = Number(String(value).replace(/[^\d.-]/g, ''))
+  const digits = String(value).replace(/[^\d-]/g, '')
+  const pesos = Number(digits)
   return Number.isFinite(pesos) ? Math.round(pesos * 100) : 0
 }
