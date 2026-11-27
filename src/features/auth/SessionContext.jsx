@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { isSupabaseConfigured, supabase } from '../../lib/supabaseClient.js'
+import { signIn, signUp } from './service.js'
 
 const SessionContext = createContext(null)
 
@@ -34,6 +35,8 @@ export function SessionProvider({ children }) {
       user: session?.user ?? null,
       loading,
       isConfigured: isSupabaseConfigured,
+      signIn,
+      signUp,
       signOut: async () => {
         if (supabase) await supabase.auth.signOut()
       },
