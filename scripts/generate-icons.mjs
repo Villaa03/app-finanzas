@@ -8,9 +8,10 @@ import { fileURLToPath } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = resolve(ROOT, 'public/icons')
 
-const BG = [11, 16, 22]
-const ACCENT = [61, 220, 151]
-const FG = [232, 238, 245]
+// Paleta cálida alineada con los tokens del tema claro (#f6f1e8 / #b45f3a).
+const BG = [246, 241, 232]
+const ACCENT = [180, 95, 58]
+const FG = [255, 250, 243]
 
 // Bitmap 5x7 del signo peso/dólar estilizado.
 const GLYPH = ['01110', '10100', '10110', '01100', '00101', '10101', '01110']
