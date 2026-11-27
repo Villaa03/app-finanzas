@@ -1,10 +1,14 @@
+import { Link } from 'react-router-dom'
 import Button from '../../components/Button.jsx'
 import Icon from '../../components/Icon.jsx'
 import Loader from '../../components/Loader.jsx'
 import { useSession } from '../auth/SessionContext.jsx'
 
+const AVAILABLE = [
+  { to: '/cuentas', icon: 'wallet', label: 'Cuentas', hint: 'Efectivo, banco y billetera' },
+]
+
 const UPCOMING = [
-  { icon: 'wallet', label: 'Cuentas', hint: 'Efectivo, banco y billetera' },
   { icon: 'chart', label: 'Presupuestos', hint: 'Límites y alertas por categoría' },
   { icon: 'trending', label: 'Reportes', hint: 'Dashboard y análisis' },
   { icon: 'settings', label: 'Ajustes', hint: 'Preferencias de la app' },
@@ -37,6 +41,26 @@ export default function MorePage() {
             Sin sesión iniciada. El acceso con email y contraseña llega en la Fase 2.
           </p>
         )}
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-sm font-semibold">Tu dinero</h2>
+        <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+          {AVAILABLE.map(({ to, icon, label, hint }) => (
+            <li key={label}>
+              <Link to={to} className="flex items-center gap-3 px-4 py-3.5 hover:bg-surface-2">
+                <span className="grid size-9 place-items-center rounded-xl bg-accent-soft text-accent">
+                  <Icon name={icon} size={18} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">{label}</p>
+                  <p className="truncate text-xs text-muted">{hint}</p>
+                </div>
+                <Icon name="chevron" size={16} className="text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section>
