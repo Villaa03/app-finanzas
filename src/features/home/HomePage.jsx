@@ -5,13 +5,16 @@ import EmptyState from '../../components/EmptyState.jsx'
 import Icon from '../../components/Icon.jsx'
 import { SkeletonRows } from '../../components/Loader.jsx'
 import MoneyText from '../../components/MoneyText.jsx'
-import { formatShortDate } from '../../lib/dates.js'
+import ProgressBar from '../../components/ProgressBar.jsx'
+import { currentMonthKey, formatShortDate } from '../../lib/dates.js'
 import { daysUntil } from '../../lib/schedule.js'
 import { computeBalances } from '../accounts/balances.js'
 import { useAccounts } from '../accounts/hooks.js'
+import { summarizeBudgets } from '../budgets/calculations.js'
+import { useBudgets } from '../budgets/hooks.js'
 import { useRecurring } from '../recurring/hooks.js'
 import { nextChargeDate } from '../recurring/schedule.js'
-import { useTransactions } from '../transactions/hooks.js'
+import { useCategories, useTransactions } from '../transactions/hooks.js'
 import { summarizeMonth } from '../transactions/stats.js'
 
 function StatTile({ label, icon, cents }) {
@@ -32,9 +35,18 @@ export default function HomePage() {
   const navigate = useNavigate()
   const accountsQuery = useAccounts()
   const transactionsQuery = useTransactions()
+  const categoriesQuery = useCategories()
+  const budgetsQuery = useBudgets()
   const recurringQuery = useRecurring()
   const accounts = accountsQuery.data ?? []
   const transactions = transactionsQuery.data ?? []
+  const categories = categoriesQuery.data ?? []
+  const budgetSummary = summarizeBudgets(
+    budgetsQuery.data ?? [],
+    transactions,
+    categories,
+    currentMonthKey(),
+  )
   const balances = computeBalances(accounts, transactions)
   const total = [...balances.values()].reduce((sum, value) => sum + value, 0)
   const { ingresos, gastos } = summarizeMonth(transactions)
@@ -56,8 +68,18 @@ export default function HomePage() {
     .sort((a, b) => a.nextDate.localeCompare(b.nextDate))
     .slice(0, 3)
 
-  const loading = accountsQuery.isLoading || transactionsQuery.isLoading || recurringQuery.isLoading
-  const error = accountsQuery.error ?? transactionsQuery.error ?? recurringQuery.error
+  const loading =
+    accountsQuery.isLoading ||
+    transactionsQuery.isLoading ||
+    categoriesQuery.isLoading ||
+    budgetsQuery.isLoading ||
+    recurringQuery.isLoading
+  const error =
+    accountsQuery.error ??
+    transactionsQuery.error ??
+    categoriesQuery.error ??
+    budgetsQuery.error ??
+    recurringQuery.error
 
   return (
     <div className="space-y-6">
@@ -74,13 +96,58 @@ export default function HomePage() {
         <p className="mt-2 text-xs text-muted">COP · sin decimales</p>
       </section>
 
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-semibold">Resumen del mes</h2>
+        <Link to="/reportes" className="text-xs text-accent">
+          Ver reporte
+        </Link>
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <StatTile label="Ingresos del mes" icon="arrowUp" cents={ingresos} />
         <StatTile label="Gastos del mes" icon="arrowDown" cents={gastos} />
       </div>
 
-      {error && <Alert title="No pudimos actualizar el resumen">{error.message}</Alert>}
+      {budgetSummary.limite > 0 && (
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-semibold">Presupuestos</h2>
+            <Link to="/presupuestos" className="text-xs text-accent">
+              Ver todos
+            </Link>
+          </div>
+          {budgetSummary.alertas.length === 0 ? (
+            <p className="rounded-card border border-line bg-surface px-4 py-3 text-sm text-muted">
+              Todo dentro de tus límites este mes.
+            </p>
+          ) : (
+            <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+              {budgetSummary.alertas.slice(0, 3).map((item) => (
+                <li key={item.id} className="px-4 py-3">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="truncate text-sm font-medium">
+                      {item.category?.nombre ?? 'Categoría'}
+                    </p>
+                    <p
+                      className={`shrink-0 text-xs font-semibold ${item.estado === 'excedido' ? 'text-danger' : 'text-warning'}`}
+                    >
+                      {item.porcentaje}%
+                    </p>
+                  </div>
+                  <div className="mt-2">
+                    <ProgressBar
+                      value={item.porcentaje}
+                      tone={item.estado === 'excedido' ? 'danger' : 'warning'}
+                      label={`Presupuesto de ${item.category?.nombre ?? 'categoría'}`}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
+      {error && <Alert title="No pudimos actualizar el resumen">{error.message}</Alert>}
 
       <section>
         <div className="mb-3 flex items-center justify-between">
