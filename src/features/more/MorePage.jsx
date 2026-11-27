@@ -12,12 +12,10 @@ const AVAILABLE = [
     label: 'Presupuestos',
     hint: 'Límites y alertas por categoría',
   },
+  { to: '/reportes', icon: 'trending', label: 'Reportes', hint: 'Análisis por categoría y mes' },
 ]
 
-const UPCOMING = [
-  { icon: 'trending', label: 'Reportes', hint: 'Dashboard y análisis' },
-  { icon: 'settings', label: 'Ajustes', hint: 'Preferencias de la app' },
-]
+const UPCOMING = [{ icon: 'settings', label: 'Ajustes', hint: 'Preferencias de la app' }]
 
 export default function MorePage() {
   const { isConfigured, loading, user, signOut } = useSession()
@@ -43,7 +41,7 @@ export default function MorePage() {
           </div>
         ) : (
           <p className="mt-2 text-sm text-muted">
-            Sin sesión iniciada. El acceso con email y contraseña llega en la Fase 2.
+            Sin sesión iniciada. Usa la pantalla de acceso para entrar con email y contraseña.
           </p>
         )}
       </section>

@@ -14,6 +14,7 @@ const CardsPage = lazy(() => import('./features/cards/CardsPage.jsx'))
 const HomePage = lazy(() => import('./features/home/HomePage.jsx'))
 const MorePage = lazy(() => import('./features/more/MorePage.jsx'))
 const RecurringPage = lazy(() => import('./features/recurring/RecurringPage.jsx'))
+const ReportsPage = lazy(() => import('./features/reports/ReportsPage.jsx'))
 const TransactionsPage = lazy(() => import('./features/transactions/TransactionsPage.jsx'))
 
 const queryClient = new QueryClient({
@@ -46,6 +47,7 @@ export default function App() {
                   <Route path="presupuestos" element={<BudgetsPage />} />
                   <Route path="recurrentes" element={<RecurringPage />} />
                   <Route path="tarjetas" element={<CardsPage />} />
+                  <Route path="reportes" element={<ReportsPage />} />
                   <Route path="mas" element={<MorePage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Route>
