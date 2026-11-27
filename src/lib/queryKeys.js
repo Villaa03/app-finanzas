@@ -5,4 +5,5 @@ export const queryKeys = {
   recurring: ['recurring'],
   cards: ['cards'],
   installmentPlans: ['installment-plans'],
+  budgets: ['budgets'],
 }
