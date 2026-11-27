@@ -6,8 +6,11 @@ import Icon from '../../components/Icon.jsx'
 import { SkeletonRows } from '../../components/Loader.jsx'
 import MoneyText from '../../components/MoneyText.jsx'
 import { formatShortDate } from '../../lib/dates.js'
+import { daysUntil } from '../../lib/schedule.js'
 import { computeBalances } from '../accounts/balances.js'
 import { useAccounts } from '../accounts/hooks.js'
+import { useRecurring } from '../recurring/hooks.js'
+import { nextChargeDate } from '../recurring/schedule.js'
 import { useTransactions } from '../transactions/hooks.js'
 import { summarizeMonth } from '../transactions/stats.js'
 
@@ -29,15 +32,32 @@ export default function HomePage() {
   const navigate = useNavigate()
   const accountsQuery = useAccounts()
   const transactionsQuery = useTransactions()
+  const recurringQuery = useRecurring()
   const accounts = accountsQuery.data ?? []
   const transactions = transactionsQuery.data ?? []
   const balances = computeBalances(accounts, transactions)
   const total = [...balances.values()].reduce((sum, value) => sum + value, 0)
   const { ingresos, gastos } = summarizeMonth(transactions)
   const recent = transactions.slice(0, 4)
+  const lastPaid = new Map()
+  for (const transaction of transactions) {
+    if (!transaction.recurring_id) continue
+    const previous = lastPaid.get(transaction.recurring_id)
+    if (!previous || transaction.fecha > previous) {
+      lastPaid.set(transaction.recurring_id, transaction.fecha)
+    }
+  }
+  const upcoming = (recurringQuery.data ?? [])
+    .filter((item) => item.activo)
+    .map((item) => ({
+      ...item,
+      nextDate: nextChargeDate(item, new Date(), lastPaid.get(item.id) ?? null),
+    }))
+    .sort((a, b) => a.nextDate.localeCompare(b.nextDate))
+    .slice(0, 3)
 
-  const loading = accountsQuery.isLoading || transactionsQuery.isLoading
-  const error = accountsQuery.error ?? transactionsQuery.error
+  const loading = accountsQuery.isLoading || transactionsQuery.isLoading || recurringQuery.isLoading
+  const error = accountsQuery.error ?? transactionsQuery.error ?? recurringQuery.error
 
   return (
     <div className="space-y-6">
@@ -61,13 +81,41 @@ export default function HomePage() {
 
       {error && <Alert title="No pudimos actualizar el resumen">{error.message}</Alert>}
 
+
       <section>
-        <h2 className="mb-3 text-sm font-semibold">Próximos cobros</h2>
-        <EmptyState
-          icon="calendar"
-          title="Todo al día"
-          description="Cuando registres pagos recurrentes, su próxima fecha aparecerá aquí."
-        />
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Próximos cobros</h2>
+          <Link to="/recurrentes" className="text-xs text-accent">
+            Ver todos
+          </Link>
+        </div>
+        {upcoming.length === 0 ? (
+          <EmptyState
+            icon="calendar"
+            title="Todo al día"
+            description="Cuando registres pagos recurrentes, su próxima fecha aparecerá aquí."
+          />
+        ) : (
+          <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+            {upcoming.map((item) => (
+              <li key={item.id} className="flex items-center gap-3 px-4 py-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+                  <Icon name="repeat" size={16} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{item.nombre}</p>
+                  <p className="text-xs text-muted">
+                    {formatShortDate(item.nextDate)} ·{' '}
+                    {daysUntil(item.nextDate) === 0
+                      ? 'hoy'
+                      : `en ${daysUntil(item.nextDate)} días`}
+                  </p>
+                </div>
+                <MoneyText cents={item.monto} className="text-sm font-semibold" />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section>
