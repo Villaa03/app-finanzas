@@ -1,18 +1,20 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
-:root {
-  color-scheme: dark;
-}
-
 html,
 body,
 #root {
   min-height: 100%;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   @apply bg-bg text-fg font-sans antialiased;
+  background-image: radial-gradient(120% 55% at 50% -10%, var(--app-glow), transparent 62%);
+  background-attachment: fixed;
   overscroll-behavior-y: none;
 }
 
@@ -20,9 +22,21 @@ body {
   min-height: 100dvh;
 }
 
+/* Evita el auto-zoom de Safari al enfocar campos de 14px. */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
 button,
 a {
   -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
 }
 
 /* Respeta el área segura del iPhone en la barra inferior. */

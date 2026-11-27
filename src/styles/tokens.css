@@ -1,20 +1,61 @@
-/* Design tokens: único lugar donde se define la paleta del tema oscuro. */
-@theme {
-  --color-bg: #0b1016;
-  --color-surface: #121a24;
-  --color-surface-2: #1b2633;
-  --color-line: #263445;
-  --color-fg: #e8eef5;
-  --color-muted: #8b9cad;
-  --color-accent: #3ddc97;
-  --color-accent-soft: #123d31;
-  --color-danger: #ff6b6b;
-  --color-warning: #f5b942;
-  --color-info: #5aa9ff;
+/* Design tokens: único lugar donde se define la paleta cálida.
+   El tema claro es el default; [data-theme="dark"] lo transforma en sepia nocturno. */
+@theme inline {
+  --color-bg: var(--app-bg);
+  --color-surface: var(--app-surface);
+  --color-surface-2: var(--app-surface-2);
+  --color-line: var(--app-line);
+  --color-fg: var(--app-fg);
+  --color-muted: var(--app-muted);
+  --color-accent: var(--app-accent);
+  --color-accent-soft: var(--app-accent-soft);
+  --color-on-accent: var(--app-on-accent);
+  --color-danger: var(--app-danger);
+  --color-warning: var(--app-warning);
+  --color-info: var(--app-info);
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+  --font-sans: var(--app-font);
+  --radius-card: var(--app-radius-card);
+  --shadow-card: var(--app-shadow-card);
+}
+
+:root {
+  color-scheme: light;
+  --app-bg: #f6f1e8;
+  --app-surface: #fffcf7;
+  --app-surface-2: #eee4d6;
+  --app-line: #e3d7c6;
+  --app-fg: #312b24;
+  --app-muted: #7c7063;
+  --app-accent: #b45f3a;
+  --app-accent-soft: #f4ded0;
+  --app-on-accent: #fffaf3;
+  --app-danger: #b8453a;
+  --app-warning: #a97622;
+  --app-info: #3d7192;
+
+  --app-font: ui-sans-serif, system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
+  --app-radius-card: 1.25rem;
+  --app-shadow-card: 0 14px 32px rgb(87 61 35 / 0.1);
+  --app-glow: rgb(180 95 58 / 0.08);
+}
 
-  --radius-card: 1rem;
-  --shadow-card: 0 12px 32px rgb(0 0 0 / 0.28);
+[data-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: #17140f;
+  --app-surface: #211d17;
+  --app-surface-2: #2e2820;
+  --app-line: #40372c;
+  --app-fg: #f5ecdf;
+  --app-muted: #b2a18d;
+  --app-accent: #e6a36d;
+  --app-accent-soft: #3d2c1e;
+  --app-on-accent: #251a12;
+  --app-danger: #e47c66;
+  --app-warning: #e8b85f;
+  --app-info: #7db0c8;
+
+  --app-shadow-card: 0 14px 32px rgb(0 0 0 / 0.35);
+  --app-glow: rgb(230 163 109 / 0.07);
 }

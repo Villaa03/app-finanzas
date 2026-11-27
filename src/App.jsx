@@ -6,6 +6,7 @@ import Loader from './components/Loader.jsx'
 import AccessPage from './features/auth/AccessPage.jsx'
 import AuthGuard from './features/auth/AuthGuard.jsx'
 import { SessionProvider } from './features/auth/SessionContext.jsx'
+import { ThemeProvider } from './features/theme/ThemeContext.jsx'
 
 // Las pantallas se cargan bajo demanda: el bundle inicial solo trae auth y shell.
 const AccountsPage = lazy(() => import('./features/accounts/AccountsPage.jsx'))
@@ -34,28 +35,30 @@ function ScreenFallback() {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <SessionProvider>
-          <Suspense fallback={<ScreenFallback />}>
-            <Routes>
-              <Route path="acceso" element={<AccessPage />} />
-              <Route element={<AuthGuard />}>
-                <Route element={<AppShell />}>
-                  <Route index element={<HomePage />} />
-                  <Route path="movimientos" element={<TransactionsPage />} />
-                  <Route path="cuentas" element={<AccountsPage />} />
-                  <Route path="presupuestos" element={<BudgetsPage />} />
-                  <Route path="recurrentes" element={<RecurringPage />} />
-                  <Route path="tarjetas" element={<CardsPage />} />
-                  <Route path="reportes" element={<ReportsPage />} />
-                  <Route path="mas" element={<MorePage />} />
-                  <Route path="*" element={<Navigate to="/" replace />} />
+      <ThemeProvider>
+        <BrowserRouter>
+          <SessionProvider>
+            <Suspense fallback={<ScreenFallback />}>
+              <Routes>
+                <Route path="acceso" element={<AccessPage />} />
+                <Route element={<AuthGuard />}>
+                  <Route element={<AppShell />}>
+                    <Route index element={<HomePage />} />
+                    <Route path="movimientos" element={<TransactionsPage />} />
+                    <Route path="cuentas" element={<AccountsPage />} />
+                    <Route path="presupuestos" element={<BudgetsPage />} />
+                    <Route path="recurrentes" element={<RecurringPage />} />
+                    <Route path="tarjetas" element={<CardsPage />} />
+                    <Route path="reportes" element={<ReportsPage />} />
+                    <Route path="mas" element={<MorePage />} />
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Route>
                 </Route>
-              </Route>
-            </Routes>
-          </Suspense>
-        </SessionProvider>
-      </BrowserRouter>
+              </Routes>
+            </Suspense>
+          </SessionProvider>
+        </BrowserRouter>
+      </ThemeProvider>
     </QueryClientProvider>
   )
 }
