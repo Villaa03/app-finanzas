@@ -17,10 +17,26 @@ const PATHS = {
   calendar: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14H4zM8 3v4M16 3v4M4 10h16',
   users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
   info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',
+  x: 'M18 6 6 18M6 6l12 12',
+  trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5',
+  pencil: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+  arrowUp: 'M12 19V5M6 11l6-6 6 6',
+  arrowDown: 'M12 5v14M6 13l6 6 6-6',
+  swap: 'M7 7h13l-3-3M17 17H4l3 3',
+  bank: 'M3 10h18M5 10V6l7-3 7 3v4M6 10v8M10 10v8M14 10v8M18 10v8M3 20h18',
+  cart: 'M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 8H6M10 21h.01M18 21h.01',
+  bus: 'M4 17V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11M4 11h16M7 17v2M17 17v2M7 14h.01M17 14h.01',
+  home: 'M3 11 12 4l9 7v9H3zM9 20v-6h6v6',
+  film: 'M3 5h18v14H3zM7 5v14M17 5v14M3 10h4M17 10h4M3 15h4M17 15h4',
+  heart: 'M12 20s-8-4.5-8-10a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 5.5-8 10-8 10z',
+  laptop: 'M4 5h16v10H4zM2 18h20l-2-3H4z',
+  circle: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9 12h6',
 }
 
+const ALIASES = { 'shopping-cart': 'cart', 'circle-dashed': 'circle' }
+
 export default function Icon({ name, size = 22, className = '', strokeWidth = 1.8 }) {
-  const path = PATHS[name] ?? PATHS.info
+  const path = PATHS[name] ?? PATHS[ALIASES[name]] ?? PATHS.info
   return (
     <svg
       width={size}
