@@ -1,8 +1,8 @@
 const VARIANTS = {
-  primary: 'bg-accent text-bg hover:brightness-95 active:brightness-90',
-  secondary: 'bg-surface-2 text-fg border border-line hover:bg-line/60',
+  primary: 'bg-accent text-on-accent shadow-sm hover:brightness-105 active:brightness-95',
+  secondary: 'bg-surface-2 text-fg border border-line hover:bg-line/50',
   ghost: 'bg-transparent text-muted hover:text-fg hover:bg-surface-2',
-  danger: 'bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25',
+  danger: 'bg-danger/10 text-danger border border-danger/30 hover:bg-danger/20',
 }
 
 export default function Button({

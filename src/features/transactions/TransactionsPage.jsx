@@ -182,7 +182,7 @@ export default function TransactionsPage() {
             type="button"
             onClick={() => setFilter(value)}
             className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-medium transition-colors ${
-              filter === value ? 'bg-accent text-bg' : 'bg-surface-2 text-muted'
+              filter === value ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted'
             }`}
           >
             {label}

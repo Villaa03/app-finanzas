@@ -47,7 +47,7 @@ export default function AccessPage() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6">
       <div className="mb-8 text-center">
-        <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-accent text-bg">
+        <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-accent text-on-accent">
           <Icon name="trending" size={26} strokeWidth={2.2} />
         </span>
         <h1 className="mt-4 text-2xl font-semibold">Finanzas personales</h1>
